@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Settings - ADHD Focus Support</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f9f9f9;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        nav {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-top: 10px;
+            font-weight: bold;
+        }
+
+        input,
+        select {
+            padding: 6px;
+            margin: 5px 0;
+            width: 200px;
+        }
+
+        button {
+            margin-top: 15px;
+            padding: 8px 16px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #45a049;
+        }
+
+        .container {
+            max-width: 400px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Settings</h1>
+    <nav>
+        <a href="index.html">Dashboard</a> |
+        <a href="history.html">History</a> |
+        <a href="settings.html">Settings</a>
+    </nav>
+
+    <div class="container">
+        <form id="settingsForm">
+            <label>Focus Threshold:</label>
+            <input type="number" id="focusThreshold" value="50" min="0" max="100">
+
+            <label>Pomodoro Time (minutes):</label>
+            <input type="number" id="pomodoroTime" value="25" min="5" max="90">
+
+            <label>Reward Rule (seconds per point):</label>
+            <input type="number" id="rewardRule" value="10" min="5" max="60">
+
+            <label>Focus Sound:</label>
+            <select id="soundChoice">
+                <option value="whiteNoise">White Noise</option>
+                <option value="rain">Rain Sound</option>
+                <option value="cafe">Cafe Ambience</option>
+            </select>
+
+            <button type="submit">💾 Save Settings</button>
+        </form>
+    </div>
+
+    <script>
+        const API_BASE = "http://localhost:3000/api";
+
+        // 加载已有设置
+        async function loadSettings() {
+            try {
+                const res = await fetch(`${API_BASE}/settings/1`);
+                if (!res.ok) throw new Error("Failed to load settings");
+                const s = await res.json();
+                if (s) {
+                    document.getElementById("focusThreshold").value = s.focusThreshold || 50;
+                    document.getElementById("pomodoroTime").value = s.pomodoroTime || 25;
+                    document.getElementById("rewardRule").value = s.rewardRule || 10;
+                    document.getElementById("soundChoice").value = s.soundChoice || "whiteNoise";
+                }
+            } catch (err) {
+                console.error("Error loading settings:", err);
+            }
+        }
+
+        // 保存设置
+        document.getElementById("settingsForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const payload = {
+                userId: 1,
+                focusThreshold: parseInt(document.getElementById("focusThreshold").value),
+                pomodoroTime: parseInt(document.getElementById("pomodoroTime").value),
+                rewardRule: parseInt(document.getElementById("rewardRule").value),
+                soundChoice: document.getElementById("soundChoice").value
+            };
+            try {
+                const res = await fetch(`${API_BASE}/settings`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error("Failed to save");
+                alert("✅ Settings saved successfully!");
+            } catch (err) {
+                alert("⚠️ Failed to save settings.");
+                console.error(err);
+            }
+        });
+
+        loadSettings();
+    </script>
+</body>
+
+</html>

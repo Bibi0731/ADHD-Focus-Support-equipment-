@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>History - ADHD Focus Support</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 20px;
+            background-color: #f9f9f9;
+        }
+
+        h1 {
+            text-align: center;
+        }
+
+        nav {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background-color: white;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        th,
+        td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #4CAF50;
+            color: white;
+        }
+
+        canvas {
+            display: block;
+            margin: 30px auto;
+            max-width: 700px;
+            background-color: #fff;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            padding: 10px;
+        }
+
+        #generateBtn {
+            display: block;
+            margin: 10px auto;
+            padding: 8px 12px;
+            background-color: #2196f3;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        #generateBtn:hover {
+            background-color: #1976d2;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <h1>Focus & Emotion History</h1>
+    <nav>
+        <a href="index.html">Dashboard</a> |
+        <a href="history.html">History</a> |
+        <a href="settings.html">Settings</a>
+    </nav>
+
+    <button id="generateBtn">Generate Demo Data</button>
+
+    <canvas id="focusTrend"></canvas>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Focus Time (s)</th>
+                <th>Points</th>
+                <th>Avg HR</th>
+                <th>Avg Focus</th>
+                <th>Top Emotion</th>
+            </tr>
+        </thead>
+        <tbody id="historyTable"></tbody>
+    </table>
+
+    <script>
+        const API_BASE = "http://localhost:3000/api";
+
+        // --- 加载历史数据 ---
+        async function loadHistory() {
+            try {
+                const res = await fetch(`${API_BASE}/sessions/1`);
+                const data = await res.json();
+
+                const tbody = document.getElementById("historyTable");
+                tbody.innerHTML = "";
+
+                const daily = {};
+                data.forEach(s => {
+                    const day = s.createdAt.split(" ")[0];
+                    daily[day] = (daily[day] || 0) + s.focusTime;
+
+                    const emotionObj = s.emotions ? JSON.parse(s.emotions) : {};
+                    const topEmotion = Object.keys(emotionObj).reduce(
+                        (a, b) => emotionObj[a] > emotionObj[b] ? a : b, "neutral"
+                    );
+
+                    const tr = document.createElement("tr");
+                    tr.innerHTML = `
+            <td>${s.createdAt}</td>
+            <td>${s.focusTime}</td>
+            <td>${s.points}</td>
+            <td>${s.avgHeartRate}</td>
+            <td>${s.avgFocus}</td>
+            <td>${topEmotion}</td>
+          `;
+                    tbody.appendChild(tr);
+                });
+
+                // --- 折线图显示每日平均专注度 ---
+                const ctx = document.getElementById("focusTrend").getContext("2d");
+                new Chart(ctx, {
+                    type: "line",
+                    data: {
+                        labels: Object.keys(daily),
+                        datasets: [{
+                            label: "Total Focus Time per Day (sec)",
+                            data: Object.values(daily),
+                            borderColor: "#4CAF50",
+                            borderWidth: 2,
+                            fill: false,
+                            tension: 0.2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                title: { display: true, text: "Focus Time (s)" }
+                            },
+                            x: {
+                                title: { display: true, text: "Date" }
+                            }
+                        }
+                    }
+                });
+
+            } catch (err) {
+                console.error("⚠️ Error loading history:", err);
+            }
+        }
+
+        // --- 生成演示数据按钮 ---
+        async function generateDemoData() {
+            for (let i = 0; i < 5; i++) {
+                const fakeDate = new Date();
+                fakeDate.setDate(fakeDate.getDate() - i);
+                const emotions = {
+                    neutral: Math.random().toFixed(2),
+                    happy: Math.random().toFixed(2),
+                    sad: Math.random().toFixed(2),
+                    angry: Math.random().toFixed(2),
+                    fearful: Math.random().toFixed(2),
+                    disgusted: Math.random().toFixed(2),
+                    surprised: Math.random().toFixed(2)
+                };
+                await fetch(`${API_BASE}/sessions`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        userId: 1,
+                        focusTime: Math.floor(Math.random() * 100),
+                        points: Math.floor(Math.random() * 10),
+                        avgHeartRate: 70 + Math.floor(Math.random() * 20),
+                        avgFocus: 40 + Math.floor(Math.random() * 60),
+                        emotions
+                    })
+                });
+            }
+            alert("✅ Demo data added — refreshing chart!");
+            loadHistory();
+        }
+
+        document.getElementById("generateBtn").addEventListener("click", generateDemoData);
+        loadHistory();
+    </script>
+</body>
+
+</html>
